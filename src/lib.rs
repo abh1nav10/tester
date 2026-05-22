@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     #[test]
     fn check() {
@@ -8,14 +8,14 @@ mod tests {
         compio::runtime::Runtime::new()
             .unwrap()
             .block_on(async move {
+                let start = Instant::now();
                 compio::runtime::spawn(async move {
                     let val = rx.recv_async().await.unwrap();
-                    println!("received: {val}");
+                    let elapsed = start.elapsed();
+                    println!("received: {val} with {:?}", elapsed.as_millis());
                 })
                 .detach();
-
                 compio::time::sleep(Duration::from_millis(50)).await;
-
                 tx.send(42).unwrap();
 
                 // We must see "Going to sleep printed first" because after waking up the waker for
@@ -27,7 +27,8 @@ mod tests {
                 async {
                     println!("Going to sleep");
                     compio::time::sleep(Duration::from_millis(500)).await;
-                    println!("Timer has fired!");
+                    let elapsed = start.elapsed();
+                    println!("Timer has fired!, with time {:?}", elapsed.as_millis());
                 }
                 .await;
             });
