@@ -1,0 +1,8 @@
+[package]
+name = "foo"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+compio = { git = "https://github.com/compio-rs/compio.git", features = ["all"] }
+flume = "0.12"

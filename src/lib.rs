@@ -1,0 +1,35 @@
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    #[test]
+    fn check() {
+        let (tx, rx) = flume::bounded::<u32>(1);
+        compio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(async move {
+                compio::runtime::spawn(async move {
+                    let val = rx.recv_async().await.unwrap();
+                    println!("received: {val}");
+                })
+                .detach();
+
+                compio::time::sleep(Duration::from_millis(50)).await;
+
+                tx.send(42).unwrap();
+
+                // We must see "Going to sleep printed first" because after waking up the waker for
+                // the spawned task, the control flow will reach here and poll this future, it will
+                // print and then return Poll::Pending which will lead to the control flow in
+                // `block_on` call `run` which will call `tick` on the executor which MUST see the
+                // task in the local queue, it should poll it and we must see 42 being printed first
+                // before we enter into kqueue on macos.
+                async {
+                    println!("Going to sleep");
+                    compio::time::sleep(Duration::from_millis(500)).await;
+                    println!("Timer has fired!");
+                }
+                .await;
+            });
+    }
+}
